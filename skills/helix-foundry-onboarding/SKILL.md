@@ -221,10 +221,10 @@ An account is churned once its subscription has been cancelled for 30 days.
 Leave out Stripe test data and accounts on our own domain.
 ```
 
-Get the user's OK, then pick inputs (≤50 tables in all: synced tables, structured API sources,
+Get the user's OK, then pick inputs (≤200 tables in all: synced tables, structured API sources,
 table files):
 
-- `connector_ids`: omit for every connector except API sources, if that stays ≤50 tables; else list
+- `connector_ids`: omit for every connector except API sources, if that stays ≤200 tables; else list
   what the goal needs. Never an API source.
 - `event_sources`: `{"connector_id": "<API source id>", "mode": "structured" | "extraction"}` per
   API source serving the goal, in the mode from step 3. Omitted = none read.
