@@ -129,7 +129,7 @@ own.
   or Parquet in a listed set, once read; each its own table), or a listed set holding text
   (Markdown, MDX, plain text, PDFs whose text was read). Connector-owned sets (Granola notes) go in
   `document_set_ids` like any set. Documents or API sources only: `"no_connectors": true`, no
-  `connector_ids`. Limits: ≤50 tables (synced tables, structured API sources and table files
+  `connector_ids`. Limits: ≤200 tables (synced tables, structured API sources and table files
   together; name fewer when there are more), ≤20 sets (each extraction source counts one), goal
   ≤2,000 chars. Files still being read are left out; scanned PDFs have no text. One per ontology at a
   time (`already_exists`); limited starts per workspace per hour, whatever became of them
