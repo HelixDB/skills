@@ -213,10 +213,10 @@ surfaces.
 
 Explore Helix Foundry ontologies. Teaches agents to resolve the workspace and
 ontology; choose between the definition, sources, exact graph reads and Ask; build
-reads from the served read guide; keep Ask's `client_token` on retries; follow
-syncs, generations (and when one waits on the user's answers) and loads; hand over
-Foundry links; send pieces to an API source with a fresh `client_token` per call, or
-show an app how to POST them to the source's `send_url` (curl, body, status
+reads from the served read guide; keep Ask's `client_token` on retries; follow syncs
+and check on generations (and when one waits on the user's answers) and loads; hand
+over Foundry links; send pieces to an API source with a fresh `client_token` per
+call, or show an app how to POST them to the source's `send_url` (curl, body, status
 handling) when one is returned; record work as use case runs; read workflows,
 dashboards and reviews; and report answers with citations. Field-level detail,
 including the workflow and dashboard specs, is in its `REFERENCE.md`.
@@ -238,8 +238,8 @@ website.
 Only when a user asks to set up Foundry or build a workspace's ontology from
 scratch. Teaches the order (workspace, ontology and database, data, goal,
 generation, the draft's questions asked one at a time, review, load), which mode
-fits each API source, how long to wait and when to give up, writing the goal from
-the user's work, and what to hand back: a
+fits each API source, which jobs to follow and which to start, hand back and check
+on when asked, writing the goal from the user's work, and what to hand back: a
 draft's open questions, what it left out and its unread sets, then what the load
 read, left unread, and the reviews and unmatched names it left. Payloads and
 confirmations come from the two skills above.

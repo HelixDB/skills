@@ -79,8 +79,8 @@ decide" means leave it to the agent. Then one `answer_generation_questions` oper
   `invalid_arguments` for a question not asked or answered twice, an unknown label, two labels on a
   one-choice question, an option and text on a one-choice question, options on a words-only question,
   or a blocking question without an answer.
-- The generation carries on from where the agent asked (it may ask another round); follow it with
-  `helix_foundry_get_generation` and `wait: true` again.
+- The generation carries on from where the agent asked (it may ask another round); give its `url`
+  and stop, and check it with `helix_foundry_get_generation` and `wait: true` when the user asks.
 
 ## Loads (`helix_foundry_get_load`)
 

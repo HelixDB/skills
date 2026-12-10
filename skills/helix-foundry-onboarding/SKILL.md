@@ -4,7 +4,7 @@ description: Set up a Helix Foundry ontology end to end through the hosted Helix
 license: MIT
 metadata:
   author: HelixDB
-  version: 1.7.0
+  version: 1.8.0
 ---
 
 # Helix Foundry onboarding
@@ -17,8 +17,8 @@ waiting and giving up, the goal, and what to hand back. Everything else follows 
 - **helix-foundry-actions-mcp**: payloads, confirmation flow, per-operation rules, errors,
   permissions.
 
-Most of a run is waiting: syncs and file reads, a 10-20 minute generation (which may stop to ask the
-user questions), the load.
+Most of a run is waiting: syncs and file reads, which you follow; a 10-20 minute generation (which
+may stop to ask the user questions) and the load, which you start, hand back their `url` and stop.
 
 ## Rules
 
@@ -66,9 +66,9 @@ workspace the user didn't choose.
 
 | It has | Go to |
 | --- | --- |
-| A generation `queued` or `running` | Step 5, following it |
+| A generation `queued` or `running` | Step 5, checking it |
 | A generation `needs_input` | Step 5, Questions |
-| A load running (`active_job`) | Step 7, following it |
+| A load running (`active_job`) | Step 7, checking it |
 | A version with no load | Step 6 |
 | Nothing yet | Step 3 |
 
@@ -240,16 +240,17 @@ table files):
 "no_connectors"?}`. In the confirmation, say it spends on models and list the connectors, API
 sources (with modes) and sets.
 
-Follow with `helix_foundry_get_generation`, `wait: true`, until `succeeded`, `failed` or
-`cancelled`, or it stops at `needs_input` (Questions, below). Say it usually takes 10-20 minutes;
-update about every five minutes, not every call. Queued with `attempts` > 0 = retrying at
-`next_attempt_at` (three attempts in all): keep following.
+A draft takes 10-20 minutes, so don't wait with it: once it's under way, tell the user it is, give
+the generation's `url` (from the result) to watch it in Foundry, and stop. When the user asks you
+to check, call `helix_foundry_get_generation` with `wait: true` once and say where it stands; go on
+once it has ended (`succeeded`, `failed`, `cancelled`) or stopped at `needs_input` (Questions,
+below).
+Queued with `attempts` > 0 = retrying at `next_attempt_at` (three attempts in all).
 
 | Outcome | Do |
 | --- | --- |
-| Running after ~30 minutes | Stop following; tell the user, give the generation's `url`, offer to check back |
 | `failed` | Report `error`; if it points at the goal or data, offer one retry with a changed goal |
-| `already_exists` | One is already queued, running or waiting for answers: find it with `helix_foundry_get_ontology`, then follow it or go to Questions |
+| `already_exists` | One is already queued, running or waiting for answers: find it with `helix_foundry_get_ontology`, then give its `url` and stop, or go to Questions |
 | `resource_exhausted` | Hourly generation cap (default 10): stop; try again within the hour |
 | `failed_precondition` | No source in the inputs (no synced table, read table file or text set), an API source without rows, or an extraction source without text field or documents: back to step 3. A text field can only be added by a person on the source's page: give its `url`, or use `structured` |
 | `invalid_arguments` | Too many tables or sets: list fewer. API source in `connector_ids`: move to `event_sources`. API source's set in `document_set_ids`: drop it, use `event_sources` with `extraction` |
@@ -273,8 +274,8 @@ recommended answers by itself, so ask now:
    one, and required when no answer was given at all; without it a non-blocking question left out
    stays open. Payload rules and refusals: helix-foundry-mcp `REFERENCE.md`, Generation
    questions.
-4. Follow the generation again with `wait: true`; it may ask another round. A
-   `failed_precondition` saying it waits on another round: read the generation and ask the new
+4. Give the generation's `url` again and stop, as above; when checked, it may ask another round.
+   A `failed_precondition` saying it waits on another round: read the generation and ask the new
    round's questions.
 
 These answers shape the draft; the review's `definition.questions` (step 6) are a separate list on
@@ -320,17 +321,16 @@ Next:
 
 ## 7. Load
 
-`create_load` `{"version_id"}`; follow with `helix_foundry_get_load`, `wait: true`, until `ready`,
-`partial` or `failed`.
+`create_load` `{"version_id"}`. A load takes several minutes, and a new database can take up to 15
+minutes to start first (job in `provisioning`; retries itself), so don't wait with it: tell the user
+it's under way, give the load's `url` and stop. When the user asks you to check, call
+`helix_foundry_get_load` with `wait: true` once and say where it stands (phase, progress; in
+`provisioning`, why it's slow); go on once it's `ready`, `partial` or `failed`.
 
-- A new database can take up to 15 minutes to start (job in `provisioning`; retries itself). Keep
-  following and tell the user why it's slow.
-- Still writing ~30 minutes after leaving `provisioning`: stop following; report phase, progress,
-  the load's `url`.
 - `ready`: becomes current by itself. `partial`/`failed`: report the jobs' `error`; the user can
   still make a partial load current (`set_current_load`).
-- `failed_precondition` on create: another load or extract runs; follow it via the `load_id` of the
-  ontology's `active_job`.
+- `failed_precondition` on create: another load or extract runs; check it the same way via the
+  `load_id` of the ontology's `active_job`.
 
 Then report, in one short paragraph, from the load's `documents` (never `progress`, which counts
 stored-only documents as done; field meanings: helix-foundry-mcp `REFERENCE.md`, Loads):
