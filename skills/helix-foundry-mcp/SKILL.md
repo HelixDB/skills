@@ -190,7 +190,9 @@ Limits: past the hourly question limit → `resource_exhausted`; monthly budget 
 
 Syncs, generations, revisions and loads run in the background. Poll with `helix_foundry_get_sync`,
 `helix_foundry_get_generation` (also revisions) or `helix_foundry_get_load` with `wait: true` (waits
-up to 25 s; call again until ended). Without `wait` it returns at once.
+up to 25 s). Without `wait` it returns at once. Follow a sync or revision until it ends. A
+generation (10-20 minutes) or load (several minutes) is too long to follow: give its `url` and stop;
+when the user asks, check once with `wait: true`.
 
 | Job | Running | Waiting on the user | Ended |
 | --- | --- | --- | --- |
