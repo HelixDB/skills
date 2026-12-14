@@ -89,9 +89,11 @@ lowercase letters, digits and single dashes, ≤63.
 5. Never retry execute (error, timeout, dropped connection): a confirmation runs at most once.
    Check the outcome with read tools; prepare again only if it didn't happen and the user still
    wants it.
-6. Follow the background job with the id execute returned and `wait: true` (≤25 s per call; repeat
-   until it ends): `helix_foundry_get_sync`, `helix_foundry_get_generation` (also revisions),
-   `helix_foundry_get_load`. States: helix-foundry-mcp.
+6. Follow a sync or revision with the id execute returned and `wait: true` (≤25 s per call; repeat
+   until it ends): `helix_foundry_get_sync`, `helix_foundry_get_generation`. A generation or load
+   takes many minutes: give its `url` and stop; when the user asks, check once with
+   `helix_foundry_get_generation` or `helix_foundry_get_load` and `wait: true`. States:
+   helix-foundry-mcp.
 
 One confirmation per action: a second generation, or the same one with a changed goal, needs its
 own.
@@ -154,7 +156,7 @@ own.
   non-blocking one left out stays open. If nobody answers by `answers_due_at`, Foundry takes the
   agent's recommendations and carries on. Shape, rules and refusals: helix-foundry-mcp REFERENCE.md,
   Generation questions. A wrong round is `failed_precondition`: read the questions again. Then
-  follow the generation with `wait: true`; it may ask another round.
+  give the generation's `url` and stop; when checked, it may ask another round.
 - **`event_sources`** (in `generate_ontology`): each API source once, `{"connector_id": "<API
   source id>", "mode": "structured" | "extraction"}`. `connector_ids` never names an API source
   (`invalid_arguments`). The generation's `event_sources` say which it read, how.

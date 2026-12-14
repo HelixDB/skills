@@ -190,7 +190,9 @@ Limits: past the hourly question limit → `resource_exhausted`; monthly budget 
 
 Syncs, generations, revisions and loads run in the background. Poll with `helix_foundry_get_sync`,
 `helix_foundry_get_generation` (also revisions) or `helix_foundry_get_load` with `wait: true` (waits
-up to 25 s; call again until ended). Without `wait` it returns at once.
+up to 25 s). Without `wait` it returns at once. Follow a sync or revision until it ends. A
+generation (10-20 minutes) or load (several minutes) is too long to follow: give its `url` and stop;
+when the user asks, check once with `wait: true`.
 
 | Job | Running | Waiting on the user | Ended |
 | --- | --- | --- | --- |
@@ -198,8 +200,8 @@ up to 25 s; call again until ended). Without `wait` it returns at once.
 | Generation | `queued`, `running` | `needs_input` | `succeeded`, `failed`, `cancelled` |
 | Load | `writing` | | `ready`, `partial`, `failed` |
 
-A queued sync or generation with `attempts` > 0 is retrying at `next_attempt_at`: keep following,
-don't report it failed. A generation in `needs_input` waits on its `questions` (round
+A queued sync or generation with `attempts` > 0 is retrying at `next_attempt_at`: don't report it
+failed. Keep following a sync; for a generation, say it is retrying, give its `url` and stop. A generation in `needs_input` waits on its `questions` (round
 `question_round`) until answered or `answers_due_at`, when Foundry takes the agent's recommended
 answers and carries on: stop polling and put the questions to the user (REFERENCE.md, Generation
 questions); answer with the `answer_generation_questions` operation (helix-foundry-actions-mcp).
