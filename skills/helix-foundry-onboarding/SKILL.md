@@ -188,7 +188,8 @@ No data to connect, send or upload, and none in the workspace: offer the made-up
 instead (helix-foundry-actions-mcp: name the ontology "Acme Corp customers"; `add_sample_data` on
 it; follow its `sync_id` with `helix_foundry_get_sync`, `wait: true`, until it succeeds; then
 `generate_ontology` with `{"sample": "acme", "connector_ids": [<its connector_id>],
-"document_set_ids": [<its document_set_id>]}`: a ready-made draft in seconds), or stop: nothing to
+"document_set_ids": [<its document_set_id>]}`: a ready-made draft in seconds, so follow it with
+`helix_foundry_get_generation`, `wait: true`, until it ends, unlike step 5's), or stop: nothing to
 draft from.
 
 ## 4. Goal

@@ -200,8 +200,8 @@ when the user asks, check once with `wait: true`.
 | Generation | `queued`, `running` | `needs_input` | `succeeded`, `failed`, `cancelled` |
 | Load | `writing` | | `ready`, `partial`, `failed` |
 
-A queued sync or generation with `attempts` > 0 is retrying at `next_attempt_at`: keep following,
-don't report it failed. A generation in `needs_input` waits on its `questions` (round
+A queued sync or generation with `attempts` > 0 is retrying at `next_attempt_at`: don't report it
+failed. Keep following a sync; for a generation, say it is retrying, give its `url` and stop. A generation in `needs_input` waits on its `questions` (round
 `question_round`) until answered or `answers_due_at`, when Foundry takes the agent's recommended
 answers and carries on: stop polling and put the questions to the user (REFERENCE.md, Generation
 questions); answer with the `answer_generation_questions` operation (helix-foundry-actions-mcp).
