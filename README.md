@@ -218,7 +218,8 @@ and check on generations (and when one waits on the user's answers) and loads; h
 over Foundry links; send pieces to an API source with a fresh `client_token` per
 call, or show an app how to POST them to the source's `send_url` (curl, body, status
 handling) when one is returned; record work as use case runs; read workflows,
-dashboards and reviews; and report answers with citations. Field-level detail,
+dashboards and reviews; scope a question to an ontology's subgraphs and widen one
+that ends `not_opened`; and report answers with citations. Field-level detail,
 including the workflow and dashboard specs, is in its `REFERENCE.md`.
 
 ### `helix-foundry-actions-mcp`
