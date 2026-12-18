@@ -228,11 +228,12 @@ Only explicitly requested Foundry changes: create an ontology (existing or new
 database) or an API source (text field for extraction), sync a connector, generate
 or revise a draft (API sources via mappings or extraction) and answer its questions,
 upload and organize documents, settle a review, make a version or load current,
-create a load, add the sample company, create, change, pin, publish or delete
-dashboards, and create, change, pause, resume, run or delete workflows. Teaches
-prepare-then-execute confirmation, no retries, the upload PUT and completion, what
-each action costs or replaces, workflow approval in Foundry, and what stays on the
-website.
+create a load, reload subgraphs of the current load in place, add the sample
+company, create, change, pin, publish or delete dashboards, and create, change,
+pause, resume, run or delete workflows. Teaches prepare-then-execute confirmation,
+no retries, the upload PUT and completion, what each action costs or replaces, when
+a full load beats a subgraph reload, workflow approval in Foundry, and what stays on
+the website.
 
 ### `helix-foundry-onboarding`
 

@@ -4,7 +4,7 @@ description: Answer questions about a business's own customers, accounts, people
 license: MIT
 metadata:
   author: HelixDB
-  version: 2.1.0
+  version: 2.2.0
 ---
 
 # Helix Foundry MCP
@@ -66,6 +66,9 @@ Missing tools: see Sign-in. Never substitute direct API calls, database keys or 
   `support`), each type, rule and constraint in one. `helix_foundry_get_version` lists them
   (`subgraphs`); `helix_foundry_get_ontology`'s `current_load.subgraphs` names the current load's
   version's, which Ask's `scope` picks from. A version without them asks as one whole.
+  Where the host splits ontologies, `helix_foundry_get_load` of the current load lists its
+  `subgraphs` with where each stands (REFERENCE.md, Loads); `reload_subgraphs`
+  (helix-foundry-actions-mcp) brings some up to date without a full load.
 - Foundry keeps the current load and the four newest others; older ones are deleted, so a saved
   load id can return `not_found`.
 - **Documents** and **document sets** are the workspace's. A version's `document_set_ids` are the

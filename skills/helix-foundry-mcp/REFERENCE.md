@@ -84,7 +84,8 @@ decide" means leave it to the agent. Then one `answer_generation_questions` oper
 
 ## Loads (`helix_foundry_get_load`)
 
-Returns the load and its newest jobs: `kind` (`load`, `extract`, `delete`), `status`, `phase`
+Returns the load and its newest jobs: `kind` (`load`, `extract`, `apply`, `resend`, `reload` with
+its `subgraphs`, `delete`), `status`, `phase`
 (`provisioning`, `ingest`, `documents`, `finishing`), `progress`, `error`, spend in `usd_micros`,
 created/started/finished times. A partial or failed load's jobs say why in `error`. A job ends
 `budget_exhausted` when it ran out of the month's document budget, or when no person started it and
@@ -109,6 +110,24 @@ with `set_id`, `read_by_version` and the same counts, its total under `documents
   grants, the load predates Foundry recording its documents, or the server predates the counts. So
   when the version has `document_set_ids`, absence doesn't mean nothing was left unread.
 - A load in `deleting` or `delete_failed` is one Foundry is removing.
+
+The current load, where the host splits ontologies and its version declares subgraphs, also lists
+`subgraphs` (absent on every other load, and through source grants; `subgraphs_cut` counts any left
+out to keep the result small) and `remap_version_id`:
+
+| Field | Meaning |
+| --- | --- |
+| `status` | `ready`, `partial` (documents of its routes, or re-reads, still wait), `failed` (`error` says why) or `reloading` (a live job covers it) |
+| `job_id`, `job_kind`, `loaded_at` | The newest `load`, `apply` or `reload` that covers it, and when it ended |
+| `tables`, `tables_behind` | The tables its mappings read, and how many were synced since the load read them |
+| `documents_waiting` | Its routes' documents the load still waits for |
+| `shared_with` | Other subgraphs that read one of its tables: reloading it changes their rows of those tables too |
+| `blocked` | Why it can't be reloaded, in words: offer a full load (`create_load`) |
+| `unsettled` | Rows left waiting for entities another subgraph removed: reload the subgraphs it uses |
+| `refresh_load_id` | A reload that failed part way: the full load Foundry queued in its place |
+
+`remap_version_id`, when present, is the ontology's current version, which `reload_subgraphs` can
+move the load to in place (helix-foundry-actions-mcp).
 
 ## Ask scope (`helix_foundry_ask`)
 
