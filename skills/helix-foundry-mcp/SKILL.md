@@ -4,7 +4,7 @@ description: Answer questions about a business's own customers, accounts, people
 license: MIT
 metadata:
   author: HelixDB
-  version: 2.2.0
+  version: 2.3.0
 ---
 
 # Helix Foundry MCP
@@ -14,9 +14,9 @@ Slack, Notion, Google, Databuddy, PostgreSQL, MySQL, Amazon S3, API sources, doc
 them, and loads it into a Helix database. These tools read Foundry, ask its query agent, preview
 dashboard tiles, send pieces to API sources, and record use case runs. They change nothing else;
 asking spends the workspace's question budget. `REFERENCE.md` has field-level detail: versions,
-generations and their questions, load counts, Ask scope, documents, reviews, connectors, AI
-settings, API sources (send rules, extraction, send tokens, HTTP), use cases, workflows,
-dashboards.
+generations and their questions, load counts, Ask scope, subgraph grants, documents, reviews,
+connectors, AI settings, API sources (send rules, extraction, send tokens, HTTP), use cases,
+workflows, dashboards.
 
 **Renamed (no aliases).** What these tools called *workflows* (an agent's recorded runs, measured
 on the ontology's Usage page) are now **use cases**: `helix_foundry_create_use_case`,
@@ -178,7 +178,9 @@ workspace or a result over 3 MiB: send fewer or narrower reads.
   version's `subgraphs`): `{"mode": "auto"}` (the default: it reads the subgraphs the question
   needs and widens on a miss), `{"mode": "pick", "subgraphs": ["billing"]}` (only those) or
   `{"mode": "all"}`. Leave it out unless the user says where to look or an answer ended
-  `not_opened`; left out in a thread, a question keeps the thread's. REFERENCE.md, Ask scope.
+  `not_opened`; left out in a thread, a question keeps the thread's. With `partial_access`, pick
+  only among the `current_load.subgraphs` listed for the caller (none listed: `auto` or `all`).
+  REFERENCE.md, Ask scope.
 - `done: false` → poll `helix_foundry_get_question` (`id`, waits up to 25 s) until `done`. Queued
   questions may wait behind others; keep polling.
 
@@ -300,6 +302,15 @@ Read them here; create, change, run, pin, publish or delete them with helix-foun
   themselves) and send tokens (own source only). Never service keys or agent registrations.
 - `helix_foundry_recall`: users with workspace read. Never service keys, send tokens (they only
   send), agent registrations or source grantees.
+- Subgraph grants (owners and admins give them in Foundry's Settings › Access; no tool does): a
+  subgraph granted gives its sources, the tables and sets it reads at the current load's version,
+  and restricts a member as source grants do. A grantee (`partial_access`) is told only of the
+  subgraphs its grants give; an unlisted one may exist, so never guess, probe or deny it.
+  REFERENCE.md, Subgraph grants.
+- A restricted member's direct query of an ontology's database (helix-query-mcp's tools) may be
+  refused `foundry_member_restricted`: their Foundry access, not an error. Answer through
+  `helix_foundry_ask` or `helix_foundry_read_graph` instead, and tell them an owner or admin lifts
+  the restriction in Settings › Access; never retry or query another way (REFERENCE.md).
 - `not_found` means the caller can't see it (every denial of access looks like that). Something
   the caller sees but may not change (someone else's workflow or dashboard) is
   `failed_precondition` with a reason (helix-foundry-actions-mcp, Errors).
@@ -351,7 +362,9 @@ results, entity values, document text, credentials or tokens; 20/hour, stop afte
 
 - guess an ambiguous workspace or ontology, or claim a hidden resource doesn't exist
 - report a `not_opened` answer as missing data; send `scope.subgraphs` with mode `auto` or `all`;
-  pick subgraphs the user didn't name
+  pick subgraphs the user didn't name, or, with partial access, ones not listed for the caller
+- work around a `foundry_member_restricted` refusal with a database key, another reference or a
+  service credential
 - re-ask with a new `client_token` after a timeout; loop on Ask after `resource_exhausted`, a spent
   budget or a capped question; cancel a question the user didn't ask to stop
 - read a load other than the one meant without saying so; treat a current-version change as

@@ -4,7 +4,7 @@ description: Execute authorized Helix Cloud v3 database reads and confirmation-g
 license: MIT
 metadata:
   author: HelixDB
-  version: 2.0.0
+  version: 2.1.0
 ---
 
 # Helix Query MCP
@@ -64,7 +64,8 @@ response}`. A tool result is not success: check `status_code`. Non-2xx `response
   project; writes need `database.query.write` (`query-write`).
 - Project-management read/write is independent and grants no data access. Members have neither
   query permission by default.
-- Every denial, including a database outside the caller's grants, is `notfound`.
+- Every denial, including a database outside the caller's grants, is `notfound`, except a
+  restricted Foundry member's query of an ontology's database: `foundry_member_restricted` (Errors).
 
 ## Write confirmation
 
@@ -89,6 +90,7 @@ gRPC code:
 | `invalid_arguments: ...` (or `invalidargument`) | Fix what it names: `database` form, `query_json` shape, or missing confirmation fields |
 | `notfound` | Wrong database or not authorized. Don't probe other ids |
 | `permissiondenied` | `helix_get_started` without both query scopes on the agent registration |
+| `foundry_member_restricted: <message>` | The user is a member Foundry restricts to the sources they were granted, and the database is a Foundry ontology's: their direct queries of it are refused (where the host splits ontologies). Not a bug or a wrong database. Say so in the message's words; answer through Foundry instead (`helix_foundry_ask` or `helix_foundry_read_graph`, helix-foundry-mcp), which reads what their grants give; for direct queries an owner or admin lifts the restriction in Foundry's Settings › Access. Never retry, or reach the database another way (a database key, another reference, a service credential) |
 | `failedprecondition`, `alreadyexists` | On execute: confirmation expired, consumed or mismatched; it is spent. Prepare again only if the user still wants the write and it didn't happen |
 | `resourceexhausted` | Rate limit: wait |
 | `unavailable`, `deadlineexceeded`, `internal` | Retry a read shortly; never re-execute a write (read state back) |
