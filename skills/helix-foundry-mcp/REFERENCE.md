@@ -157,6 +157,7 @@ What comes back:
 | `base` | Every other subgraph uses it: always read |
 | `start` | The thread's earlier questions read or picked it |
 | `focus` | It holds the focused entity |
+| `question` | The question's own words, or an id it gives, named it: opened before the first step |
 | `route` | The question needed it |
 | `widen` | A search of every type found something there |
 | `pinned` | Picked |
