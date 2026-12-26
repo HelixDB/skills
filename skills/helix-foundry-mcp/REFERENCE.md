@@ -84,7 +84,8 @@ decide" means leave it to the agent. Then one `answer_generation_questions` oper
 
 ## Loads (`helix_foundry_get_load`)
 
-Returns the load and its newest jobs: `kind` (`load`, `extract`, `delete`), `status`, `phase`
+Returns the load and its newest jobs: `kind` (`load`, `extract`, `apply`, `resend`, `reload` with
+its `subgraphs`, `delete`), `status`, `phase`
 (`provisioning`, `ingest`, `documents`, `finishing`), `progress`, `error`, spend in `usd_micros`,
 created/started/finished times. A partial or failed load's jobs say why in `error`. A job ends
 `budget_exhausted` when it ran out of the month's document budget, or when no person started it and
@@ -110,6 +111,24 @@ with `set_id`, `read_by_version` and the same counts, its total under `documents
   when the version has `document_set_ids`, absence doesn't mean nothing was left unread.
 - A load in `deleting` or `delete_failed` is one Foundry is removing.
 
+The current load, where the host splits ontologies and its version declares subgraphs, also lists
+`subgraphs` (absent on every other load, and through source grants; `subgraphs_cut` counts any left
+out to keep the result small) and `remap_version_id`:
+
+| Field | Meaning |
+| --- | --- |
+| `status` | `ready`, `partial` (documents of its routes, or re-reads, still wait), `failed` (`error` says why) or `reloading` (a live job covers it) |
+| `job_id`, `job_kind`, `loaded_at` | The newest `load`, `apply` or `reload` that covers it, and when it ended |
+| `tables`, `tables_behind` | The tables its mappings read, and how many were synced since the load read them |
+| `documents_waiting` | Its routes' documents the load still waits for |
+| `shared_with` | Other subgraphs that read one of its tables: reloading it changes their rows of those tables too |
+| `blocked` | Why it can't be reloaded, in words: offer a full load (`create_load`) |
+| `unsettled` | Rows left waiting for entities another subgraph removed: reload the subgraphs it uses |
+| `refresh_load_id` | A reload that failed part way: the full load Foundry queued in its place |
+
+`remap_version_id`, when present, is the ontology's current version, which `reload_subgraphs` can
+move the load to in place (helix-foundry-actions-mcp).
+
 ## Ask scope (`helix_foundry_ask`)
 
 A question of a load whose version declares subgraphs reads within a scope. The names are that
@@ -129,8 +148,11 @@ reads everything, whatever the scope (a `pick` is refused).
   load's version no longer has is dropped, and the question routes from the rest.
 - Where the host hasn't turned subgraphs on, every question reads every subgraph: `auto` and `all`
   are taken, `pick` is refused.
-- Someone reading the load through partial source grants can ask with `auto` or `all`, never `pick`.
-  Scope is not access: it never shows what grants withhold.
+- Someone reading part of the load (`partial_access`) picks only among the subgraphs their subgraph
+  grants give, the ones `current_load.subgraphs` lists for them (Subgraph grants, below); one
+  holding part by source grants alone is told of none and asks with `auto` or `all`. `all` is every
+  subgraph they can read. A thread's pick of one their grants no longer give routes from it
+  instead. Scope is not access: it never shows what grants withhold.
 
 Refusals, before anything is asked or charged:
 
@@ -140,7 +162,8 @@ Refusals, before anything is asked or charged:
 | `pick` of more than 16, or a name twice | `invalid_arguments`: `scope.pick names 1 to 16 subgraphs, each once` |
 | `pick` on a version without subgraphs | `invalid_arguments`: `this ontology's version has no subgraphs to pick from` |
 | `pick` of a name the version lacks | `invalid_arguments`, naming it and listing the version's subgraphs |
-| `pick` through partial source grants | `invalid_arguments`: ask with `auto` or `all` |
+| `pick` with partial access told of no subgraph | `invalid_arguments`: `you can ask about every subgraph you can read, or all of them; picking isn't offered with partial access` |
+| `pick` with partial access of a name its grants don't give (withheld or nonexistent alike) | `invalid_arguments`: ``scope.pick names `x`, which is not a subgraph of this ontology you can read`` |
 | `pick` where choosing subgraphs is off | `failed_precondition`: `choosing subgraphs isn't on for this workspace` |
 | A `client_token` already used with another scope | `invalid_arguments`: `client_token was already used for another question` |
 
@@ -166,6 +189,55 @@ What comes back:
 - `cannot_answer` with kind `not_opened` (only with subgraphs): not found in `opened`, while
   `unopened` might hold it. It never means the data lacks it; `absent` does. Ask again in the same
   thread with `{"mode": "all"}` (SKILL.md, Ask), or a `pick` of `unopened` ones the user names.
+
+## Subgraph grants
+
+Owners and admins give a member, a team or an agent key one named subgraph of an ontology in
+Foundry's Settings › Access, where the host splits ontologies. No MCP tool grants, changes or lists
+access: send the user there.
+
+- **A subgraph grant is its sources.** At every call it gives the tables and table files the
+  subgraph's mappings write and the document sets its routes read, at the version of the ontology's
+  current load, so it follows the version made current: a version that moves a table into the
+  subgraph gives it to the subgraph's holders, one that drops it takes it away. A table another
+  subgraph writes too is given only to someone holding both. It never gives People enrichment, a
+  connector or the whole workspace.
+- **Sources are workspace-wide.** A table it gives is read wherever any ontology reads that table.
+- **It restricts**, as a source grant does: a member (or a team's members) given one reads only what
+  their grants give, through Foundry. Owners, admins and members who query databases outside
+  Foundry can't be restricted and read every subgraph.
+- **It fails closed.** No current load, a version that doesn't declare the subgraph (un-split, or
+  renamed) or one that can't be read: the grant gives nothing, never more.
+
+What a grantee (`partial_access` on `helix_foundry_get_ontology`) is told:
+
+- Only the subgraphs its own and its teams' grants give: `helix_foundry_get_ontology`'s
+  `subgraphs` and `current_load.subgraphs` list those alone, and no read, answer or scope record
+  names another. A subgraph not listed may exist: never guess or probe for one, or say it doesn't.
+- Holding part by source grants alone, none: the version reads as one whole
+  (`current_load.subgraphs` absent), and Ask takes `auto` or `all`.
+- `helix_foundry_get_version` may list fewer than `get_ontology`, or none (when what it holds also
+  shows a subgraph it wasn't told of, it reads the version whole): pick from
+  `current_load.subgraphs`.
+- No load's per-subgraph statuses (`helix_foundry_get_load`'s `subgraphs`), and no
+  `reload_subgraphs`.
+
+### A restricted member's direct query (`foundry_member_restricted`)
+
+Where the host splits ontologies, a restricted member's `helix_execute_read_query` or
+`helix_execute_write_query` (helix-query-mcp) of an ontology's database is refused with
+`foundry_member_restricted: Foundry limits you to the sources you were granted, so you can't query
+this ontology's database directly. Ask in Foundry, or ask an owner or admin to lift the restriction
+in Settings › Access.` It is the user's Foundry access, not a wrong database or a bug, and a direct
+query would read past their grants. Tell them so in those words, then:
+
+- answer through Foundry instead: `helix_foundry_ask` or `helix_foundry_read_graph` on the
+  ontology read what their grants give;
+- for direct queries, an owner or admin lifts the restriction in Settings › Access (the Restricted
+  switch, once they hold no grants); for more through Foundry, they grant more there.
+
+Don't retry it, and never reach the database another way (a database key, another reference, a
+service credential): every other refusal of a query still reads `notfound`.
 
 ## Documents and sets
 
