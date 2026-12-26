@@ -110,6 +110,63 @@ with `set_id`, `read_by_version` and the same counts, its total under `documents
   when the version has `document_set_ids`, absence doesn't mean nothing was left unread.
 - A load in `deleting` or `delete_failed` is one Foundry is removing.
 
+## Ask scope (`helix_foundry_ask`)
+
+A question of a load whose version declares subgraphs reads within a scope. The names are that
+version's: `helix_foundry_get_ontology`'s `current_load.subgraphs` for the current load, else
+`helix_foundry_get_version`'s `subgraphs` for the load's `version_id`. A version without subgraphs
+reads everything, whatever the scope (a `pick` is refused).
+
+| `scope` | Reads |
+| --- | --- |
+| `{"mode": "auto"}` (the default) | The base subgraphs (the ones every other uses), then those the question needs; it opens others as it goes, and widens to one where a search of every type found something |
+| `{"mode": "pick", "subgraphs": [...]}` | Only those (1-16, each once) and what they use; never widens |
+| `{"mode": "all"}` | Every subgraph |
+
+- Left out, a thread's first question routes as `auto`; a follow-up keeps the thread's scope: a
+  `pick` or `all` stays until another is sent, and after `auto` it routes again, starting from the
+  subgraphs the last answer opened. Sending `auto` starts routing afresh. A picked subgraph the
+  load's version no longer has is dropped, and the question routes from the rest.
+- Where the host hasn't turned subgraphs on, every question reads every subgraph: `auto` and `all`
+  are taken, `pick` is refused.
+- Someone reading the load through partial source grants can ask with `auto` or `all`, never `pick`.
+  Scope is not access: it never shows what grants withhold.
+
+Refusals, before anything is asked or charged:
+
+| Sent | Code and message |
+| --- | --- |
+| `subgraphs` with `auto` or `all` (even `[]`), or `pick` without any | `invalid_arguments`: `scope.subgraphs goes with mode "pick" only` |
+| `pick` of more than 16, or a name twice | `invalid_arguments`: `scope.pick names 1 to 16 subgraphs, each once` |
+| `pick` on a version without subgraphs | `invalid_arguments`: `this ontology's version has no subgraphs to pick from` |
+| `pick` of a name the version lacks | `invalid_arguments`, naming it and listing the version's subgraphs |
+| `pick` through partial source grants | `invalid_arguments`: ask with `auto` or `all` |
+| `pick` where choosing subgraphs is off | `failed_precondition`: `choosing subgraphs isn't on for this workspace` |
+| A `client_token` already used with another scope | `invalid_arguments`: `client_token was already used for another question` |
+
+What comes back:
+
+- `scope`: the question's scope as sent; absent when none was (it took its thread's).
+- `result.scope`, on every ending of a question of a version with subgraphs (absent otherwise, and
+  on answers from before Foundry recorded it): `mode` (`route` for `auto`, `only` for `pick`,
+  `all`), `opened` (`{subgraph, by}` in the order opened), `unopened` (`route` and `only`: never
+  read) and `ignored` (`route`: start names the version doesn't have). `by` says why:
+
+| `by` | Opened because |
+| --- | --- |
+| `base` | Every other subgraph uses it: always read |
+| `start` | The thread's earlier questions read or picked it |
+| `focus` | It holds the focused entity |
+| `question` | The question's own words, or an id it gives, named it: opened before the first step |
+| `route` | The question needed it |
+| `widen` | A search of every type found something there |
+| `pinned` | Picked |
+| `all` | Mode `all` |
+
+- `cannot_answer` with kind `not_opened` (only with subgraphs): not found in `opened`, while
+  `unopened` might hold it. It never means the data lacks it; `absent` does. Ask again in the same
+  thread with `{"mode": "all"}` (SKILL.md, Ask), or a `pick` of `unopened` ones the user names.
+
 ## Documents and sets
 
 - Documents and sets belong to the workspace. Ontologies read Markdown, MDX and text as text, each
